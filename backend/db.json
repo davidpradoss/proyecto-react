@@ -1,0 +1,224 @@
+{
+    "videojuegos": [
+        {
+            "id": 1,
+            "nombre": "Street Fighter 6",
+            "descripcion": "Juego de lucha con modos online, entrenamiento avanzado y un plantel muy completo.",
+            "fecha_lanzamiento": "2023-06-02",
+            "compania": "Capcom",
+            "plataformas": [
+                "PC",
+                "PS5",
+                "XboxOne"
+            ],
+            "categorias": [
+                "Lucha"
+            ],
+            "precio": 59.99,
+            "url_imagen": "https://picsum.photos/seed/sf6/500/300",
+            "url_video": "https://www.youtube.com/watch?v=3Vq4M2lWqJc"
+        },
+        {
+            "id": 2,
+            "nombre": "Pac-Man Championship Edition",
+            "descripcion": "Arcade clásico reinventado con ritmo rápido, laberintos y puntuaciones altas.",
+            "fecha_lanzamiento": "2007-06-01",
+            "compania": "Bandai Namco",
+            "plataformas": [
+                "PC",
+                "XboxOne"
+            ],
+            "categorias": [
+                "Arcade"
+            ],
+            "precio": 9.99,
+            "url_imagen": "https://picsum.photos/seed/pacman/500/300",
+            "url_video": "https://www.youtube.com/watch?v=8mHqk8p2e9A"
+        },
+        {
+            "id": 3,
+            "nombre": "Celeste",
+            "descripcion": "Plataformas exigente y emotivo: control preciso, niveles memorables y una historia potente.",
+            "fecha_lanzamiento": "2018-01-25",
+            "compania": "Matt Makes Games",
+            "plataformas": [
+                "PC",
+                "Switch",
+                "PS5"
+            ],
+            "categorias": [
+                "Plataformas",
+                "Puzzle"
+            ],
+            "precio": 19.99,
+            "url_imagen": "https://picsum.photos/seed/celeste/500/300",
+            "url_video": "https://www.youtube.com/watch?v=iofYDsFq9b8"
+        },
+        {
+            "id": 4,
+            "nombre": "Doom (2016)",
+            "descripcion": "Shooter frenético con acción intensa, demonios y combate muy agresivo.",
+            "fecha_lanzamiento": "2016-05-13",
+            "compania": "id Software",
+            "plataformas": [
+                "PC",
+                "PS5",
+                "XboxOne"
+            ],
+            "categorias": [
+                "Shooter"
+            ],
+            "precio": 19.99,
+            "url_imagen": "https://picsum.photos/seed/doom/500/300",
+            "url_video": "https://www.youtube.com/watch?v=RO90omga8D4"
+        },
+        {
+            "id": 5,
+            "nombre": "Civilization VI",
+            "descripcion": "Estrategia por turnos donde desarrollas tu civilización desde la antigüedad hasta el futuro.",
+            "fecha_lanzamiento": "2016-10-21",
+            "compania": "Firaxis Games",
+            "plataformas": [
+                "PC",
+                "Switch",
+                "iOS"
+            ],
+            "categorias": [
+                "Estrategia"
+            ],
+            "precio": 29.99,
+            "url_imagen": "https://picsum.photos/seed/civ6/500/300",
+            "url_video": "https://www.youtube.com/watch?v=5KdE0p2joJw"
+        },
+        {
+            "id": 6,
+            "nombre": "Stardew Valley",
+            "descripcion": "Simulación relajada: granja, relaciones, exploración y gestión del tiempo.",
+            "fecha_lanzamiento": "2016-02-26",
+            "compania": "ConcernedApe",
+            "plataformas": [
+                "PC",
+                "Switch",
+                "Android",
+                "iOS"
+            ],
+            "categorias": [
+                "Simulacion",
+                "Aventura"
+            ],
+            "precio": 14.99,
+            "url_imagen": "https://picsum.photos/seed/stardew/500/300",
+            "url_video": "https://www.youtube.com/watch?v=ot7uXNQskhs"
+        },
+        {
+            "id": 7,
+            "nombre": "FIFA Street (Demo)",
+            "descripcion": "Deporte estilo arcade centrado en partidos rápidos, trucos y jugadas espectaculares.",
+            "fecha_lanzamiento": "2012-03-13",
+            "compania": "EA",
+            "plataformas": [
+                "PS5",
+                "XboxOne"
+            ],
+            "categorias": [
+                "Deporte"
+            ],
+            "precio": 29.99,
+            "url_imagen": "https://picsum.photos/seed/sport/500/300",
+            "url_video": "https://www.youtube.com/watch?v=FqVwG9nY9Yc"
+        },
+        {
+            "id": 8,
+            "nombre": "Aprende React: Quiz Básico",
+            "descripcion": "Juego educativo tipo quiz para practicar conceptos: componentes, props, estado y efectos.",
+            "fecha_lanzamiento": "2024-11-01",
+            "compania": "IES Virgen del Carmen",
+            "plataformas": [
+                "Otras"
+            ],
+            "categorias": [
+                "Educacion",
+                "Rol"
+            ],
+            "precio": 0.0,
+            "url_imagen": "https://picsum.photos/seed/educacion/500/300",
+            "url_video": "https://www.youtube.com/watch?v=dGcsHMXbSOA"
+        }
+    ],
+    "categorias": [
+        {
+            "id": "Lucha",
+            "nombre": "Lucha"
+        },
+        {
+            "id": "Arcade",
+            "nombre": "Arcade"
+        },
+        {
+            "id": "Plataformas",
+            "nombre": "Plataformas"
+        },
+        {
+            "id": "Shooter",
+            "nombre": "Shooter"
+        },
+        {
+            "id": "Estrategia",
+            "nombre": "Estrategia"
+        },
+        {
+            "id": "Simulacion",
+            "nombre": "Simulación"
+        },
+        {
+            "id": "Deporte",
+            "nombre": "Deporte"
+        },
+        {
+            "id": "Aventura",
+            "nombre": "Aventura"
+        },
+        {
+            "id": "Rol",
+            "nombre": "Rol"
+        },
+        {
+            "id": "Educacion",
+            "nombre": "Educación"
+        },
+        {
+            "id": "Puzzle",
+            "nombre": "Puzzle"
+        }
+    ],
+    "plataformas": [
+        {
+            "id": "PC",
+            "nombre": "PC"
+        },
+        {
+            "id": "PS5",
+            "nombre": "PS5"
+        },
+        {
+            "id": "XboxOne",
+            "nombre": "Xbox One"
+        },
+        {
+            "id": "Switch",
+            "nombre": "Switch"
+        },
+        {
+            "id": "Android",
+            "nombre": "Android"
+        },
+        {
+            "id": "iOS",
+            "nombre": "iOS"
+        },
+        {
+            "id": "Otras",
+            "nombre": "Otras"
+        }
+    ]
+}
