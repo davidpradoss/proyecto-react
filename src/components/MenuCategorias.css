@@ -1,0 +1,41 @@
+.categorias {
+    padding: 20px;
+    margin: 20px auto;
+    max-width: 1200px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    font-family: sans-serif;
+    
+}
+
+.categorias h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.categorias label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    padding: 8px 12px;
+    margin: 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.categorias label:hover {
+    background: #ececec;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.categorias input[type="checkbox"] {
+    transform: scale(1.2);
+    cursor: pointer;
+}
+
