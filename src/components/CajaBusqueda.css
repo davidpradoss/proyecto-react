@@ -1,0 +1,29 @@
+.busqueda {
+    padding: 20px;
+    margin: 20px auto;
+    max-width: 1200px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    font-family: sans-serif;
+}
+
+.busqueda h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.busqueda input {
+    width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    outline: none;
+}
+
+.busqueda input:focus {
+    border-color: #999;
+}

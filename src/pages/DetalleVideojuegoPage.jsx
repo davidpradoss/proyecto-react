@@ -86,6 +86,26 @@ const DetalleVideojuegoPage = () => {
     }
   };
 
+  const quitarVoto = async () => {
+    setVoting(true);
+    try {
+      const response = await apiClient.delete(`/videojuegos/${id}/voto`);
+      setVideojuego((prev) => ({
+        ...prev,
+        likes: response.data.likes,
+        dislikes: response.data.dislikes,
+        popularidad: response.data.popularidad,
+        miVoto: response.data.miVoto,
+      }));
+      setActionError("");
+      setSuccessMessage("Voto quitado");
+    } catch (err) {
+      setActionError(err.response?.data?.message ?? "No se pudo quitar el voto");
+    } finally {
+      setVoting(false);
+    }
+  };
+
   const guardarComentario = async (event) => {
     event.preventDefault();
     if (!nuevoComentario.trim()) return;
@@ -228,6 +248,11 @@ const DetalleVideojuegoPage = () => {
                 {voting && videojuego.miVoto !== "dislike" ? "..." : "Dislike"}
               </Button>
             </ButtonGroup>
+            {videojuego.miVoto && (
+              <Button variant="outlined" size="small" onClick={quitarVoto} disabled={voting}>
+                Quitar voto
+              </Button>
+            )}
             <Button component={Link} to="/videojuegos" variant="outlined" sx={{ textTransform: "none" }}>
               Volver al listado
             </Button>

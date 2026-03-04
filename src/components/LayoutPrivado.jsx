@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AsistenteIA from "./AsistenteIA";
 import {
   AppBar,
   Box,
@@ -98,6 +99,7 @@ const LayoutPrivado = () => {
       <Container maxWidth="xl" sx={{ py: 2 }}>
         <Outlet />
       </Container>
+      <AsistenteIA />
     </Box>
   );
 };

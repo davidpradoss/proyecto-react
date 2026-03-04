@@ -1,4 +1,8 @@
-.app {
-  padding: 16px;
-  font-family: system-ui, Arial, sans-serif;
+.error-msg {
+  background: #f8d7da;
+  color: #842029;
+  border: 1px solid #f5c2c7;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
 }

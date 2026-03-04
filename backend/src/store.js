@@ -1,3 +1,5 @@
+/* global process */
+
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +8,9 @@ import crypto from "node:crypto";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_FILE = path.join(__dirname, "..", "data.json");
+const DATA_FILE = process.env.DATA_FILE
+  ? path.resolve(process.env.DATA_FILE)
+  : path.join(__dirname, "..", "data.json");
 
 let writeQueue = Promise.resolve();
 let ready = false;
@@ -102,7 +106,10 @@ function normalizeData(data) {
 
 async function writeData(data) {
   const json = JSON.stringify(data, null, 2);
-  writeQueue = writeQueue.then(() => fs.writeFile(DATA_FILE, json, "utf-8"));
+  writeQueue = writeQueue.then(async () => {
+    await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
+    await fs.writeFile(DATA_FILE, json, "utf-8");
+  });
   await writeQueue;
 }
 

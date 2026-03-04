@@ -1,0 +1,51 @@
+.form-videojuego {
+  max-width: 840px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.form-videojuego h1 {
+  margin-top: 0;
+}
+
+.form-videojuego form {
+  display: grid;
+  gap: 12px;
+}
+
+.form-videojuego input,
+.form-videojuego textarea {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.fila-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fila-checks label {
+  background: #f9f9f9;
+  border: 1px solid #ddd;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.form-videojuego button {
+  border: none;
+  border-radius: 6px;
+  background: #0275d8;
+  color: #fff;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.form-videojuego button:disabled {
+  background: #9db7d0;
+}

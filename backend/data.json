@@ -1,0 +1,268 @@
+{
+  "users": [
+    {
+      "id": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "username": "admin",
+      "email": "admin@videojuegos.local",
+      "passwordHash": "$2b$10$b0lSH10crTWCyzo335yTbe3hYJTLL/yBBE14rMH5.oesYoe.D68Nm",
+      "role": "admin",
+      "createdAt": "2026-03-04T18:06:04.672Z"
+    },
+    {
+      "id": "c684534f-5dd9-4c2c-a01d-60fd0edd553c",
+      "username": "davidpradoss",
+      "email": "david6pv@gmail.com",
+      "passwordHash": "$2b$10$jQjB6xub/.lIA.8ePABbSecqIzd9Vr0uxOyeBIUKQ6yKtT4Y67j.y",
+      "role": "user",
+      "createdAt": "2026-03-04T19:01:42.002Z"
+    }
+  ],
+  "videojuegos": [
+    {
+      "id": "1",
+      "nombre": "Street Fighter 6",
+      "descripcion": "Juego de lucha con modos online, entrenamiento avanzado y un plantel muy completo.",
+      "fecha_lanzamiento": "2023-06-02",
+      "compania": "Capcom",
+      "plataformas": [
+        "PC",
+        "PS5",
+        "XboxOne"
+      ],
+      "categorias": [
+        "Lucha"
+      ],
+      "precio": 59.99,
+      "url_imagen": "https://picsum.photos/seed/sf6/500/300",
+      "url_video": "https://www.youtube.com/watch?v=3Vq4M2lWqJc",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.673Z"
+    },
+    {
+      "id": "2",
+      "nombre": "Pac-Man Championship Edition",
+      "descripcion": "Arcade clasico reinventado con ritmo rapido, laberintos y puntuaciones altas.",
+      "fecha_lanzamiento": "2007-06-01",
+      "compania": "Bandai Namco",
+      "plataformas": [
+        "PC",
+        "XboxOne"
+      ],
+      "categorias": [
+        "Arcade"
+      ],
+      "precio": 9.99,
+      "url_imagen": "https://picsum.photos/seed/pacman/500/300",
+      "url_video": "https://www.youtube.com/watch?v=8mHqk8p2e9A",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.674Z"
+    },
+    {
+      "id": "4",
+      "nombre": "Doom (2016)",
+      "descripcion": "Shooter frenetico con accion intensa, demonios y combate muy agresivo.",
+      "fecha_lanzamiento": "2016-05-13",
+      "compania": "id Software",
+      "plataformas": [
+        "PC",
+        "PS5",
+        "XboxOne"
+      ],
+      "categorias": [
+        "Shooter"
+      ],
+      "precio": 19.99,
+      "url_imagen": "https://picsum.photos/seed/doom/500/300",
+      "url_video": "https://www.youtube.com/watch?v=RO90omga8D4",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.674Z"
+    },
+    {
+      "id": "5",
+      "nombre": "Civilization VI",
+      "descripcion": "Estrategia por turnos donde desarrollas tu civilizacion desde la antiguedad hasta el futuro.",
+      "fecha_lanzamiento": "2016-10-21",
+      "compania": "Firaxis Games",
+      "plataformas": [
+        "PC",
+        "Switch",
+        "iOS"
+      ],
+      "categorias": [
+        "Estrategia"
+      ],
+      "precio": 29.99,
+      "url_imagen": "https://picsum.photos/seed/civ6/500/300",
+      "url_video": "https://www.youtube.com/watch?v=5KdE0p2joJw",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.674Z"
+    },
+    {
+      "id": "6",
+      "nombre": "Stardew Valley",
+      "descripcion": "Simulacion relajada: granja, relaciones, exploracion y gestion del tiempo.",
+      "fecha_lanzamiento": "2016-02-26",
+      "compania": "ConcernedApe",
+      "plataformas": [
+        "PC",
+        "Switch",
+        "Android",
+        "iOS"
+      ],
+      "categorias": [
+        "Simulacion",
+        "Aventura"
+      ],
+      "precio": 14.99,
+      "url_imagen": "https://picsum.photos/seed/stardew/500/300",
+      "url_video": "https://www.youtube.com/watch?v=ot7uXNQskhs",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.674Z"
+    },
+    {
+      "id": "7",
+      "nombre": "FIFA Street (Demo)",
+      "descripcion": "Deporte estilo arcade centrado en partidos rapidos, trucos y jugadas espectaculares.",
+      "fecha_lanzamiento": "2012-03-13",
+      "compania": "EA",
+      "plataformas": [
+        "PS5",
+        "XboxOne"
+      ],
+      "categorias": [
+        "Deporte"
+      ],
+      "precio": 29.99,
+      "url_imagen": "https://picsum.photos/seed/sport/500/300",
+      "url_video": "https://www.youtube.com/watch?v=FqVwG9nY9Yc",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.674Z"
+    },
+    {
+      "id": "8",
+      "nombre": "Aprende React: Quiz Basico",
+      "descripcion": "Juego educativo tipo quiz para practicar conceptos: componentes, props, estado y efectos.",
+      "fecha_lanzamiento": "2024-11-01",
+      "compania": "IES Virgen del Carmen",
+      "plataformas": [
+        "Otras"
+      ],
+      "categorias": [
+        "Educacion",
+        "Rol"
+      ],
+      "precio": 0,
+      "url_imagen": "https://picsum.photos/seed/educacion/500/300",
+      "url_video": "https://www.youtube.com/watch?v=dGcsHMXbSOA",
+      "userId": "7406e384-3e47-4647-84cd-71cd44f3bc27",
+      "createdAt": "2026-03-04T18:06:04.674Z"
+    },
+    {
+      "id": "c50a0e41-1475-451d-9e65-9e24a0d653ca",
+      "nombre": "DAVID",
+      "descripcion": "DAVID",
+      "fecha_lanzamiento": "2005-09-06",
+      "compania": "DAVID",
+      "plataformas": [
+        "PC"
+      ],
+      "categorias": [
+        "Arcade",
+        "Rol"
+      ],
+      "precio": 100,
+      "url_imagen": "https://images.unsplash.com/photo-1676930959029-82014f21178e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NTF8fHZpZGVvanVlZ298ZW58MHx8MHx8fDA%3D",
+      "url_video": "https://youtu.be/YzHqiHVfr_w?si=M-2Zj2zWcYT4V8zi",
+      "userId": "c684534f-5dd9-4c2c-a01d-60fd0edd553c",
+      "createdAt": "2026-03-04T19:52:26.898Z"
+    }
+  ],
+  "votes": [
+    {
+      "id": "904e8c14-e277-4de3-a1f2-108b562c6181",
+      "userId": "c684534f-5dd9-4c2c-a01d-60fd0edd553c",
+      "videojuegoId": "2",
+      "tipo": "dislike",
+      "createdAt": "2026-03-04T20:18:06.523Z",
+      "updatedAt": "2026-03-04T20:18:06.523Z"
+    }
+  ],
+  "comments": [],
+  "reports": [],
+  "categorias": [
+    {
+      "id": "Lucha",
+      "nombre": "Lucha"
+    },
+    {
+      "id": "Arcade",
+      "nombre": "Arcade"
+    },
+    {
+      "id": "Plataformas",
+      "nombre": "Plataformas"
+    },
+    {
+      "id": "Shooter",
+      "nombre": "Shooter"
+    },
+    {
+      "id": "Estrategia",
+      "nombre": "Estrategia"
+    },
+    {
+      "id": "Simulacion",
+      "nombre": "Simulacion"
+    },
+    {
+      "id": "Deporte",
+      "nombre": "Deporte"
+    },
+    {
+      "id": "Aventura",
+      "nombre": "Aventura"
+    },
+    {
+      "id": "Rol",
+      "nombre": "Rol"
+    },
+    {
+      "id": "Educacion",
+      "nombre": "Educacion"
+    },
+    {
+      "id": "Puzzle",
+      "nombre": "Puzzle"
+    }
+  ],
+  "plataformas": [
+    {
+      "id": "PC",
+      "nombre": "PC"
+    },
+    {
+      "id": "PS5",
+      "nombre": "PS5"
+    },
+    {
+      "id": "XboxOne",
+      "nombre": "Xbox One"
+    },
+    {
+      "id": "Switch",
+      "nombre": "Switch"
+    },
+    {
+      "id": "Android",
+      "nombre": "Android"
+    },
+    {
+      "id": "iOS",
+      "nombre": "iOS"
+    },
+    {
+      "id": "Otras",
+      "nombre": "Otras"
+    }
+  ]
+}

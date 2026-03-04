@@ -3,10 +3,10 @@ import { Button, Card, CardActions, CardContent, CardMedia, Stack, Typography } 
 
 const TarjetaVideojuego = ({ videojuego }) => {
   return (
-    <Card sx={{ borderRadius: 2, height: "100%", display: "flex", flexDirection: "column" }}>
+    <Card data-testid="game-card" sx={{ borderRadius: 2, height: "100%", display: "flex", flexDirection: "column" }}>
       <CardMedia component="img" height="160" image={videojuego.url_imagen} alt={videojuego.nombre} />
       <CardContent sx={{ display: "grid", gap: 0.75, flexGrow: 1 }}>
-        <Typography variant="h6" sx={{ fontSize: "1.05rem", fontWeight: 700 }}>
+        <Typography data-testid="game-name" variant="h6" sx={{ fontSize: "1.05rem", fontWeight: 700 }}>
           {videojuego.nombre}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -29,7 +29,7 @@ const TarjetaVideojuego = ({ videojuego }) => {
             Popularidad: {(videojuego.likes ?? 0) - (videojuego.dislikes ?? 0)}
           </Typography>
         </Stack>
-        <Typography variant="h6" sx={{ fontSize: "1.1rem", fontWeight: 700, mt: 0.5 }}>
+        <Typography data-testid="game-price" variant="h6" sx={{ fontSize: "1.1rem", fontWeight: 700, mt: 0.5 }}>
           {videojuego.precio === 0 ? "Gratis" : `${videojuego.precio} EUR`}
         </Typography>
       </CardContent>

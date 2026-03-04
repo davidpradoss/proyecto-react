@@ -1,0 +1,61 @@
+.layout-privado {
+  min-height: 100vh;
+}
+
+.barra-superior {
+  background: #ffffff;
+  border-bottom: 1px solid #ddd;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.barra-superior h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.barra-superior nav {
+  display: flex;
+  gap: 8px;
+}
+
+.barra-superior nav a {
+  text-decoration: none;
+  color: #333;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.barra-superior nav a.active {
+  background: #ececec;
+  font-weight: bold;
+}
+
+.bloque-usuario {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bloque-usuario button {
+  border: none;
+  background: #d9534f;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bloque-usuario button:hover {
+  background: #c9302c;
+}
+
+.contenedor-principal {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+}

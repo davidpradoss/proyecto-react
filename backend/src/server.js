@@ -6,10 +6,19 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import { ensureDataFile, getData, saveData } from "./store.js";
+import {
+  buildLocalFallbackReply,
+  createAssistantContext,
+  getOutOfScopeReply,
+  isInScopeMessage,
+  sanitizeConversationHistory,
+} from "./assistant.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 4000);
 const JWT_SECRET = process.env.JWT_SECRET ?? "cambia-esta-clave-en-produccion";
+const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "lfm2.5-thinking:1.2b";
 
 app.use(cors());
 app.use(express.json());
@@ -78,6 +87,43 @@ function parsePagination(query) {
 
 function parseOrderBy(query) {
   return query.orderBy === "popularidad" ? "popularidad" : "recientes";
+}
+
+function normalizeText(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseListQueryParam(value) {
+  if (Array.isArray(value)) {
+    return value
+      .flatMap((item) => String(item).split(","))
+      .map((item) => normalizeText(item))
+      .filter(Boolean);
+  }
+
+  return String(value ?? "")
+    .split(",")
+    .map((item) => normalizeText(item))
+    .filter(Boolean);
+}
+
+function gameMatchesFilters(videojuego, search, categorias, plataformas) {
+  const name = normalizeText(videojuego.nombre);
+  const description = normalizeText(videojuego.descripcion);
+  const gameCategories = (videojuego.categorias ?? []).map((item) => normalizeText(item));
+  const gamePlatforms = (videojuego.plataformas ?? []).map((item) => normalizeText(item));
+
+  const searchOk = !search || name.includes(search) || description.includes(search);
+  const categoriasOk = categorias.length === 0 || gameCategories.some((item) => categorias.includes(item));
+  const plataformasOk = plataformas.length === 0 || gamePlatforms.some((item) => plataformas.includes(item));
+
+  return searchOk && categoriasOk && plataformasOk;
 }
 
 function paginate(items, { page, limit }) {
@@ -224,6 +270,43 @@ function collectDescendantCommentIds(comments, rootId) {
   return ids;
 }
 
+async function askOllama(messages) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
+
+  try {
+    const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        stream: false,
+        options: {
+          temperature: 0.2,
+        },
+        messages,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Ollama status ${response.status}`);
+    }
+
+    const payload = await response.json();
+    const content = String(payload?.message?.content ?? "").trim();
+    if (!content) {
+      throw new Error("Ollama sin contenido");
+    }
+
+    return content;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
@@ -310,16 +393,65 @@ app.get("/api/plataformas", authRequired, async (_req, res) => {
   res.json(data.plataformas);
 });
 
+app.post("/api/asistente/chat", authRequired, async (req, res) => {
+  const { message, history } = req.body ?? {};
+  const userMessage = String(message ?? "").trim();
+
+  if (!userMessage) {
+    return res.status(400).json({ message: "Debes enviar un mensaje" });
+  }
+
+  const data = await getData();
+
+  if (!isInScopeMessage(data, userMessage)) {
+    return res.json({
+      reply: getOutOfScopeReply(),
+      source: "scope_guard",
+      model: OLLAMA_MODEL,
+    });
+  }
+
+  const { systemPrompt, selectedGames } = createAssistantContext(data, userMessage);
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...sanitizeConversationHistory(history),
+    { role: "user", content: userMessage },
+  ];
+
+  try {
+    const reply = await askOllama(messages);
+    return res.json({
+      reply,
+      source: "ollama",
+      model: OLLAMA_MODEL,
+      juegosContexto: selectedGames.slice(0, 5).map((game) => game.nombre),
+    });
+  } catch (error) {
+    console.error("Asistente IA fallback:", error.message);
+    return res.json({
+      reply: buildLocalFallbackReply(userMessage, selectedGames),
+      source: "fallback",
+      model: OLLAMA_MODEL,
+      juegosContexto: selectedGames.slice(0, 5).map((game) => game.nombre),
+    });
+  }
+});
+
 app.get("/api/videojuegos", authRequired, async (req, res) => {
   const data = await getData();
   const pagination = parsePagination(req.query);
   const orderBy = parseOrderBy(req.query);
+  const search = normalizeText(req.query.search);
+  const categorias = parseListQueryParam(req.query.categorias);
+  const plataformas = parseListQueryParam(req.query.plataformas);
   const votesIndex = buildVotesIndex(data.votes);
   const reportsIndex = buildReportsIndex(data.reports);
 
-  let withOwner = data.videojuegos.map((videojuego) =>
+  let withOwner = data.videojuegos
+    .filter((videojuego) => gameMatchesFilters(videojuego, search, categorias, plataformas))
+    .map((videojuego) =>
     mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id),
-  );
+    );
 
   if (orderBy === "popularidad") {
     withOwner = withOwner.sort((a, b) =>
@@ -340,9 +472,14 @@ app.get("/api/mis-videojuegos", authRequired, async (req, res) => {
   const data = await getData();
   const pagination = parsePagination(req.query);
   const orderBy = parseOrderBy(req.query);
+  const search = normalizeText(req.query.search);
+  const categorias = parseListQueryParam(req.query.categorias);
+  const plataformas = parseListQueryParam(req.query.plataformas);
   const votesIndex = buildVotesIndex(data.votes);
   const reportsIndex = buildReportsIndex(data.reports);
-  const mine = data.videojuegos.filter((videojuego) => videojuego.userId === req.user.id);
+  const mine = data.videojuegos
+    .filter((videojuego) => videojuego.userId === req.user.id)
+    .filter((videojuego) => gameMatchesFilters(videojuego, search, categorias, plataformas));
   let withOwner = mine.map((videojuego) =>
     mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id),
   );
@@ -479,6 +616,29 @@ app.post("/api/videojuegos/:id/voto", authRequired, async (req, res) => {
     });
   }
 
+  await saveData(data);
+
+  const votesIndex = buildVotesIndex(data.votes);
+  const reportsIndex = buildReportsIndex(data.reports);
+  const game = mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id);
+  res.json({
+    videojuegoId: id,
+    likes: game.likes,
+    dislikes: game.dislikes,
+    popularidad: game.popularidad,
+    miVoto: game.miVoto,
+  });
+});
+
+app.delete("/api/videojuegos/:id/voto", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const data = await getData();
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  data.votes = data.votes.filter((item) => !(item.videojuegoId === id && item.userId === req.user.id));
   await saveData(data);
 
   const votesIndex = buildVotesIndex(data.votes);
