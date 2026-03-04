@@ -24,7 +24,11 @@ const DetalleVideojuegoPage = () => {
   const [deleting, setDeleting] = useState(false);
   const [voting, setVoting] = useState(false);
   const [commentSaving, setCommentSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [reporting, setReporting] = useState(false);
+  const [reportMotivo, setReportMotivo] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
     Promise.all([
@@ -32,12 +36,13 @@ const DetalleVideojuegoPage = () => {
       apiClient.get(`/videojuegos/${id}/comentarios`),
     ])
       .then(([detalle, comments]) => {
-        setError("");
+        setLoadError("");
+        setActionError("");
         setVideojuego(detalle.data);
         setComentarios(comments.data);
       })
       .catch((err) => {
-        setError(err.response?.data?.message ?? "No se pudo cargar el detalle");
+        setLoadError(err.response?.data?.message ?? "No se pudo cargar el detalle");
       })
       .finally(() => {
         setLoading(false);
@@ -56,7 +61,7 @@ const DetalleVideojuegoPage = () => {
       await apiClient.delete(`/videojuegos/${id}`);
       navigate("/videojuegos");
     } catch (err) {
-      setError(err.response?.data?.message ?? "No se pudo eliminar");
+      setActionError(err.response?.data?.message ?? "No se pudo eliminar");
       setDeleting(false);
     }
   };
@@ -72,9 +77,10 @@ const DetalleVideojuegoPage = () => {
         popularidad: response.data.popularidad,
         miVoto: response.data.miVoto,
       }));
-      setError("");
+      setActionError("");
+      setSuccessMessage("Voto guardado");
     } catch (err) {
-      setError(err.response?.data?.message ?? "No se pudo guardar el voto");
+      setActionError(err.response?.data?.message ?? "No se pudo guardar el voto");
     } finally {
       setVoting(false);
     }
@@ -93,9 +99,10 @@ const DetalleVideojuegoPage = () => {
       setNuevoComentario("");
       setReplyToId(null);
       await cargarComentarios();
-      setError("");
+      setActionError("");
+      setSuccessMessage("Comentario publicado");
     } catch (err) {
-      setError(err.response?.data?.message ?? "No se pudo guardar el comentario");
+      setActionError(err.response?.data?.message ?? "No se pudo guardar el comentario");
     } finally {
       setCommentSaving(false);
     }
@@ -107,18 +114,39 @@ const DetalleVideojuegoPage = () => {
     try {
       await apiClient.delete(`/comentarios/${commentId}`);
       await cargarComentarios();
-      setError("");
+      setActionError("");
+      setSuccessMessage("Comentario eliminado");
     } catch (err) {
-      setError(err.response?.data?.message ?? "No se pudo eliminar el comentario");
+      setActionError(err.response?.data?.message ?? "No se pudo eliminar el comentario");
+    }
+  };
+
+  const reportarVideojuego = async () => {
+    setReporting(true);
+    try {
+      const response = await apiClient.post(`/videojuegos/${id}/reportes`, {
+        motivo: reportMotivo.trim(),
+      });
+      setVideojuego((prev) => ({
+        ...prev,
+        reportadoPorMi: response.data.reportadoPorMi,
+        reportes: response.data.reportes,
+      }));
+      setActionError("");
+      setSuccessMessage(response.data.message ?? "Reporte guardado");
+    } catch (err) {
+      setActionError(err.response?.data?.message ?? "No se pudo reportar el videojuego");
+    } finally {
+      setReporting(false);
     }
   };
 
   if (loading) return <Loader />;
 
-  if (error) {
+  if (loadError) {
     return (
       <Paper sx={{ p: 3 }}>
-        <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
+        <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>
         <Button component={Link} to="/videojuegos" variant="outlined" sx={{ textTransform: "none" }}>
           Volver
         </Button>
@@ -131,6 +159,16 @@ const DetalleVideojuegoPage = () => {
       <Typography variant="h4" sx={{ mb: 2 }}>
         Detalle del videojuego
       </Typography>
+      {actionError && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError("")}>
+          {actionError}
+        </Alert>
+      )}
+      {successMessage && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccessMessage("")}>
+          {successMessage}
+        </Alert>
+      )}
       <Box
         sx={{
           display: "grid",
@@ -158,6 +196,9 @@ const DetalleVideojuegoPage = () => {
           </Typography>
           <Typography sx={{ mb: 0.5 }}>
             <strong>Popularidad:</strong> {videojuego.popularidad ?? ((videojuego.likes ?? 0) - (videojuego.dislikes ?? 0))}
+          </Typography>
+          <Typography sx={{ mb: 0.5 }}>
+            <strong>Reportes:</strong> {videojuego.reportes ?? 0}
           </Typography>
           <Typography sx={{ mb: 0.5 }}><strong>Precio:</strong> {videojuego.precio === 0 ? "Gratis" : `${videojuego.precio} EUR`}</Typography>
           <Typography sx={{ mb: 0.5 }}>
@@ -196,6 +237,23 @@ const DetalleVideojuegoPage = () => {
               </Button>
             )}
           </Stack>
+
+          <Box sx={{ mt: 2, display: "grid", gap: 1 }}>
+            <TextField
+              size="small"
+              label="Motivo del reporte (opcional)"
+              value={reportMotivo}
+              onChange={(event) => setReportMotivo(event.target.value)}
+              fullWidth
+            />
+            <Stack direction="row" justifyContent="flex-start">
+              <Button variant="outlined" color="warning" onClick={reportarVideojuego} disabled={reporting}>
+                {reporting
+                  ? "Reportando..."
+                  : (videojuego.reportadoPorMi ? "Actualizar reporte" : "Reportar como inapropiado")}
+              </Button>
+            </Stack>
+          </Box>
         </Box>
       </Box>
 

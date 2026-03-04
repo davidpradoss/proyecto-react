@@ -1,47 +1,36 @@
+import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
-import { useState, useEffect } from 'react';
-import ListadoDeVideojuegos from "./components/ListadoDeVideoJuegos";
-import MenuCategorias from "./components/MenuCategorias";
+import ProtectedRoute from "./components/ProtectedRoute";
+import AdminRoute from "./components/AdminRoute";
+import LayoutPrivado from "./components/LayoutPrivado";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import VideojuegosPage from "./pages/VideojuegosPage";
+import MisVideojuegosPage from "./pages/MisVideojuegosPage";
+import NuevoVideojuegoPage from "./pages/NuevoVideojuegoPage";
+import DetalleVideojuegoPage from "./pages/DetalleVideojuegoPage";
+import ReportadosAdminPage from "./pages/ReportadosAdminPage";
 
 export default function App() {
-  const [videojuegos, setVideojuegos] = useState([])
-  const [categoriasSeleccionadas, setCategoriasSeleccionadas] = useState([])
-
-  useEffect(() => {
-    fetch("http://localhost:3000/videojuegos")
-      .then(res => res.json())
-      .then(data => {
-        setVideojuegos(data)
-        const categoriasIniciales = [...new Set(data.map(videojuego => videojuego.categorias).flat())]
-        setCategoriasSeleccionadas(categoriasIniciales)
-      })
-  }, [])
-
-  const categorias = [...new Set(videojuegos.map(videojuego => videojuego.categorias).flat())]
-
-  const videojuegosFiltrados = videojuegos.filter(
-    videojuego => videojuego.categorias.some(
-      categoria => categoriasSeleccionadas.includes(categoria)))
-
-
-  const cambiarEstadoCategoria = (categoria) => {
-    if (categoriasSeleccionadas.includes(categoria)) {
-      setCategoriasSeleccionadas(categoriasSeleccionadas.filter(cat => cat !== categoria))
-    } else {
-      setCategoriasSeleccionadas([...categoriasSeleccionadas, categoria])
-    }
-  }
-
-
   return (
-    <div className="app">
-      <MenuCategorias
-        categorias={categorias}
-        categoriasSeleccionadas={categoriasSeleccionadas}
-        cambiarEstadoCategoria={cambiarEstadoCategoria}
-      />
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
 
-      <ListadoDeVideojuegos videojuegos={videojuegosFiltrados} />
-    </div>
+      <Route element={<ProtectedRoute />}>
+        <Route element={<LayoutPrivado />}>
+          <Route path="/" element={<Navigate to="/videojuegos" replace />} />
+          <Route path="/videojuegos" element={<VideojuegosPage />} />
+          <Route path="/mis-videojuegos" element={<MisVideojuegosPage />} />
+          <Route path="/videojuegos/nuevo" element={<NuevoVideojuegoPage />} />
+          <Route path="/videojuegos/:id" element={<DetalleVideojuegoPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="/admin/reportados" element={<ReportadosAdminPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/videojuegos" replace />} />
+    </Routes>
   );
 }

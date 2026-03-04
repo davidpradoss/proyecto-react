@@ -59,6 +59,13 @@ async function authRequired(req, res, next) {
   }
 }
 
+function adminRequired(req, res, next) {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Ruta solo para administradores" });
+  }
+  next();
+}
+
 function parsePagination(query) {
   const page = Number.parseInt(query.page, 10);
   const limit = Number.parseInt(query.limit, 10);
@@ -116,14 +123,39 @@ function buildVotesIndex(votes) {
   return index;
 }
 
-function mapGameWithOwner(videojuego, users, votesIndex, currentUserId = null) {
+function buildReportsIndex(reports) {
+  const index = new Map();
+
+  reports.forEach((report) => {
+    let stats = index.get(report.videojuegoId);
+    if (!stats) {
+      stats = {
+        total: 0,
+        byUser: new Map(),
+      };
+      index.set(report.videojuegoId, stats);
+    }
+
+    stats.total += 1;
+    stats.byUser.set(report.userId, true);
+  });
+
+  return index;
+}
+
+function mapGameWithOwner(videojuego, users, votesIndex, reportsIndex, currentUserId = null) {
   const owner = users.find((user) => user.id === videojuego.userId);
   const stats = votesIndex.get(videojuego.id) ?? {
     likes: 0,
     dislikes: 0,
     byUser: new Map(),
   };
+  const reportStats = reportsIndex.get(videojuego.id) ?? {
+    total: 0,
+    byUser: new Map(),
+  };
   const miVoto = currentUserId ? stats.byUser.get(currentUserId) ?? null : null;
+  const reportadoPorMi = currentUserId ? Boolean(reportStats.byUser.get(currentUserId)) : false;
 
   return {
     ...videojuego,
@@ -132,6 +164,8 @@ function mapGameWithOwner(videojuego, users, votesIndex, currentUserId = null) {
     dislikes: stats.dislikes,
     popularidad: stats.likes - stats.dislikes,
     miVoto,
+    reportes: reportStats.total,
+    reportadoPorMi,
   };
 }
 
@@ -281,9 +315,10 @@ app.get("/api/videojuegos", authRequired, async (req, res) => {
   const pagination = parsePagination(req.query);
   const orderBy = parseOrderBy(req.query);
   const votesIndex = buildVotesIndex(data.votes);
+  const reportsIndex = buildReportsIndex(data.reports);
 
   let withOwner = data.videojuegos.map((videojuego) =>
-    mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id),
+    mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id),
   );
 
   if (orderBy === "popularidad") {
@@ -306,9 +341,10 @@ app.get("/api/mis-videojuegos", authRequired, async (req, res) => {
   const pagination = parsePagination(req.query);
   const orderBy = parseOrderBy(req.query);
   const votesIndex = buildVotesIndex(data.votes);
+  const reportsIndex = buildReportsIndex(data.reports);
   const mine = data.videojuegos.filter((videojuego) => videojuego.userId === req.user.id);
   let withOwner = mine.map((videojuego) =>
-    mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id),
+    mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id),
   );
 
   if (orderBy === "popularidad") {
@@ -336,7 +372,8 @@ app.get("/api/videojuegos/:id", authRequired, async (req, res) => {
   }
 
   const votesIndex = buildVotesIndex(data.votes);
-  const withOwner = mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id);
+  const reportsIndex = buildReportsIndex(data.reports);
+  const withOwner = mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id);
   res.json({
     ...withOwner,
     puedeEliminar: canDelete(req.user, videojuego),
@@ -380,7 +417,8 @@ app.post("/api/videojuegos", authRequired, async (req, res) => {
   await saveData(data);
 
   const votesIndex = buildVotesIndex(data.votes);
-  res.status(201).json(mapGameWithOwner(nuevoVideojuego, data.users, votesIndex, req.user.id));
+  const reportsIndex = buildReportsIndex(data.reports);
+  res.status(201).json(mapGameWithOwner(nuevoVideojuego, data.users, votesIndex, reportsIndex, req.user.id));
 });
 
 app.put("/api/videojuegos/:id", authRequired, async (req, res) => {
@@ -406,7 +444,8 @@ app.put("/api/videojuegos/:id", authRequired, async (req, res) => {
   data.videojuegos[index] = actualizado;
   await saveData(data);
   const votesIndex = buildVotesIndex(data.votes);
-  res.json(mapGameWithOwner(actualizado, data.users, votesIndex, req.user.id));
+  const reportsIndex = buildReportsIndex(data.reports);
+  res.json(mapGameWithOwner(actualizado, data.users, votesIndex, reportsIndex, req.user.id));
 });
 
 app.post("/api/videojuegos/:id/voto", authRequired, async (req, res) => {
@@ -443,7 +482,8 @@ app.post("/api/videojuegos/:id/voto", authRequired, async (req, res) => {
   await saveData(data);
 
   const votesIndex = buildVotesIndex(data.votes);
-  const game = mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id);
+  const reportsIndex = buildReportsIndex(data.reports);
+  const game = mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id);
   res.json({
     videojuegoId: id,
     likes: game.likes,
@@ -552,6 +592,96 @@ app.delete("/api/comentarios/:id", authRequired, async (req, res) => {
   res.json({ message: "Comentario eliminado" });
 });
 
+app.post("/api/videojuegos/:id/reportes", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const { motivo } = req.body ?? {};
+  const data = await getData();
+
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  const now = new Date().toISOString();
+  const existing = data.reports.find((item) => item.videojuegoId === id && item.userId === req.user.id);
+  if (existing) {
+    existing.motivo = String(motivo ?? "").trim();
+    existing.updatedAt = now;
+  } else {
+    data.reports.push({
+      id: crypto.randomUUID(),
+      videojuegoId: id,
+      userId: req.user.id,
+      motivo: String(motivo ?? "").trim(),
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  await saveData(data);
+  const reportsIndex = buildReportsIndex(data.reports);
+  const totalReportes = reportsIndex.get(id)?.total ?? 0;
+
+  res.json({
+    message: existing ? "Reporte actualizado" : "Videojuego reportado",
+    reportes: totalReportes,
+    reportadoPorMi: true,
+  });
+});
+
+app.get("/api/admin/videojuegos-reportados", authRequired, adminRequired, async (req, res) => {
+  const data = await getData();
+  const pagination = parsePagination(req.query);
+  const votesIndex = buildVotesIndex(data.votes);
+  const reportsIndex = buildReportsIndex(data.reports);
+
+  const grouped = new Map();
+  data.reports.forEach((report) => {
+    let value = grouped.get(report.videojuegoId);
+    if (!value) {
+      value = {
+        videojuegoId: report.videojuegoId,
+        totalReportes: 0,
+        ultimoReporte: report.updatedAt ?? report.createdAt,
+        usuariosReportando: new Set(),
+        motivos: [],
+      };
+      grouped.set(report.videojuegoId, value);
+    }
+
+    value.totalReportes += 1;
+    value.usuariosReportando.add(report.userId);
+    value.motivos.push(report.motivo);
+    const currentDate = new Date(value.ultimoReporte).getTime();
+    const reportDate = new Date(report.updatedAt ?? report.createdAt).getTime();
+    if (reportDate > currentDate) {
+      value.ultimoReporte = report.updatedAt ?? report.createdAt;
+    }
+  });
+
+  const rows = [...grouped.values()]
+    .map((group) => {
+      const videojuego = data.videojuegos.find((item) => item.id === group.videojuegoId);
+      if (!videojuego) return null;
+
+      const mapped = mapGameWithOwner(videojuego, data.users, votesIndex, reportsIndex, req.user.id);
+      return {
+        ...mapped,
+        totalReportes: group.totalReportes,
+        ultimoReporte: group.ultimoReporte,
+        usuariosReportando: [...group.usuariosReportando],
+        motivos: group.motivos.filter(Boolean),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) =>
+      b.totalReportes - a.totalReportes ||
+      String(b.ultimoReporte).localeCompare(String(a.ultimoReporte)),
+    );
+
+  res.json(paginate(rows, pagination));
+});
+
 app.delete("/api/videojuegos/:id", authRequired, async (req, res) => {
   const id = String(req.params.id);
   const data = await getData();
@@ -568,6 +698,7 @@ app.delete("/api/videojuegos/:id", authRequired, async (req, res) => {
   data.videojuegos = data.videojuegos.filter((item) => item.id !== id);
   data.votes = data.votes.filter((item) => item.videojuegoId !== id);
   data.comments = data.comments.filter((item) => item.videojuegoId !== id);
+  data.reports = data.reports.filter((item) => item.videojuegoId !== id);
   await saveData(data);
   res.json({ message: "Videojuego eliminado" });
 });

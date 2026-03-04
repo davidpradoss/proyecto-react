@@ -16,6 +16,7 @@ const emptyData = {
   videojuegos: [],
   votes: [],
   comments: [],
+  reports: [],
   categorias: [],
   plataformas: [],
 };
@@ -30,6 +31,7 @@ function normalizeData(data) {
     videojuegos: normalizeCollection(data.videojuegos),
     votes: normalizeCollection(data.votes),
     comments: normalizeCollection(data.comments),
+    reports: normalizeCollection(data.reports),
     categorias: normalizeCollection(data.categorias),
     plataformas: normalizeCollection(data.plataformas),
   };
@@ -76,6 +78,24 @@ function normalizeData(data) {
       updatedAt: comment.updatedAt ?? comment.createdAt ?? new Date().toISOString(),
     }))
     .filter((comment) => comment.userId && comment.videojuegoId && comment.texto.length > 0);
+
+  normalized.reports = normalized.reports
+    .map((report) => ({
+      id: String(report.id),
+      userId: String(report.userId),
+      videojuegoId: String(report.videojuegoId),
+      motivo: String(report.motivo ?? "").trim(),
+      createdAt: report.createdAt ?? new Date().toISOString(),
+      updatedAt: report.updatedAt ?? report.createdAt ?? new Date().toISOString(),
+    }))
+    .filter((report) => report.userId && report.videojuegoId);
+
+  // Mantiene un unico reporte por usuario+videojuego (el ultimo).
+  const uniqueReports = new Map();
+  normalized.reports.forEach((report) => {
+    uniqueReports.set(`${report.userId}::${report.videojuegoId}`, report);
+  });
+  normalized.reports = [...uniqueReports.values()];
 
   return normalized;
 }
