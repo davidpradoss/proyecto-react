@@ -139,6 +139,57 @@ function canDelete(user, videojuego) {
   return user.role === "admin" || videojuego.userId === user.id;
 }
 
+function canDeleteComment(user, comment, hasReplies) {
+  if (user.role === "admin") return true;
+  if (comment.userId !== user.id) return false;
+  return !hasReplies;
+}
+
+function flattenComments(comments) {
+  const ordered = [...comments].sort((a, b) =>
+    String(a.createdAt).localeCompare(String(b.createdAt)),
+  );
+
+  const childrenByParent = new Map();
+  ordered.forEach((comment) => {
+    const key = comment.parentId ?? "root";
+    if (!childrenByParent.has(key)) {
+      childrenByParent.set(key, []);
+    }
+    childrenByParent.get(key).push(comment);
+  });
+
+  const result = [];
+  const visit = (parentId, nivel) => {
+    const key = parentId ?? "root";
+    const children = childrenByParent.get(key) ?? [];
+    children.forEach((comment) => {
+      result.push({ ...comment, nivel });
+      visit(comment.id, nivel + 1);
+    });
+  };
+
+  visit(null, 0);
+  return result;
+}
+
+function collectDescendantCommentIds(comments, rootId) {
+  const ids = new Set([rootId]);
+  const queue = [rootId];
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    comments.forEach((comment) => {
+      if (comment.parentId === current && !ids.has(comment.id)) {
+        ids.add(comment.id);
+        queue.push(comment.id);
+      }
+    });
+  }
+
+  return ids;
+}
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
@@ -402,6 +453,105 @@ app.post("/api/videojuegos/:id/voto", authRequired, async (req, res) => {
   });
 });
 
+app.get("/api/videojuegos/:id/comentarios", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const data = await getData();
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  const comments = data.comments.filter((comment) => comment.videojuegoId === id);
+  const flattened = flattenComments(comments);
+
+  const enriched = flattened.map((comment) => {
+    const user = data.users.find((item) => item.id === comment.userId);
+    const hasReplies = comments.some((item) => item.parentId === comment.id);
+    return {
+      ...comment,
+      usuarioNombre: user?.username ?? "desconocido",
+      hasReplies,
+      puedeEliminar: canDeleteComment(req.user, comment, hasReplies),
+    };
+  });
+
+  res.json(enriched);
+});
+
+app.post("/api/videojuegos/:id/comentarios", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const { texto, parentId } = req.body ?? {};
+
+  if (!String(texto ?? "").trim()) {
+    return res.status(400).json({ message: "El comentario no puede estar vacio" });
+  }
+
+  const data = await getData();
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  let parentComment = null;
+  if (parentId) {
+    parentComment = data.comments.find((item) => item.id === String(parentId));
+    if (!parentComment || parentComment.videojuegoId !== id) {
+      return res.status(400).json({ message: "El comentario padre no es valido" });
+    }
+  }
+
+  const now = new Date().toISOString();
+  const newComment = {
+    id: crypto.randomUUID(),
+    userId: req.user.id,
+    videojuegoId: id,
+    parentId: parentComment ? parentComment.id : null,
+    texto: String(texto).trim(),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  data.comments.push(newComment);
+  await saveData(data);
+
+  res.status(201).json({
+    ...newComment,
+    usuarioNombre: req.user.username,
+    hasReplies: false,
+    puedeEliminar: true,
+    nivel: parentComment ? 1 : 0,
+  });
+});
+
+app.delete("/api/comentarios/:id", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const data = await getData();
+  const comment = data.comments.find((item) => item.id === id);
+
+  if (!comment) {
+    return res.status(404).json({ message: "Comentario no encontrado" });
+  }
+
+  const hasReplies = data.comments.some((item) => item.parentId === id);
+  if (req.user.role !== "admin" && comment.userId !== req.user.id) {
+    return res.status(403).json({ message: "No puedes eliminar este comentario" });
+  }
+
+  if (req.user.role !== "admin" && hasReplies) {
+    return res.status(400).json({ message: "No puedes borrar un comentario con respuestas" });
+  }
+
+  const idsToDelete =
+    req.user.role === "admin"
+      ? collectDescendantCommentIds(data.comments, id)
+      : new Set([id]);
+
+  data.comments = data.comments.filter((item) => !idsToDelete.has(item.id));
+  await saveData(data);
+  res.json({ message: "Comentario eliminado" });
+});
+
 app.delete("/api/videojuegos/:id", authRequired, async (req, res) => {
   const id = String(req.params.id);
   const data = await getData();
@@ -417,6 +567,7 @@ app.delete("/api/videojuegos/:id", authRequired, async (req, res) => {
 
   data.videojuegos = data.videojuegos.filter((item) => item.id !== id);
   data.votes = data.votes.filter((item) => item.videojuegoId !== id);
+  data.comments = data.comments.filter((item) => item.videojuegoId !== id);
   await saveData(data);
   res.json({ message: "Videojuego eliminado" });
 });

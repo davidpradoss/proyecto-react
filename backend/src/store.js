@@ -15,6 +15,7 @@ const emptyData = {
   users: [],
   videojuegos: [],
   votes: [],
+  comments: [],
   categorias: [],
   plataformas: [],
 };
@@ -28,6 +29,7 @@ function normalizeData(data) {
     users: normalizeCollection(data.users),
     videojuegos: normalizeCollection(data.videojuegos),
     votes: normalizeCollection(data.votes),
+    comments: normalizeCollection(data.comments),
     categorias: normalizeCollection(data.categorias),
     plataformas: normalizeCollection(data.plataformas),
   };
@@ -62,6 +64,18 @@ function normalizeData(data) {
     uniqueVotes.set(`${vote.userId}::${vote.videojuegoId}`, vote);
   });
   normalized.votes = [...uniqueVotes.values()];
+
+  normalized.comments = normalized.comments
+    .map((comment) => ({
+      id: String(comment.id),
+      userId: String(comment.userId),
+      videojuegoId: String(comment.videojuegoId),
+      parentId: comment.parentId ? String(comment.parentId) : null,
+      texto: String(comment.texto ?? "").trim(),
+      createdAt: comment.createdAt ?? new Date().toISOString(),
+      updatedAt: comment.updatedAt ?? comment.createdAt ?? new Date().toISOString(),
+    }))
+    .filter((comment) => comment.userId && comment.videojuegoId && comment.texto.length > 0);
 
   return normalized;
 }
