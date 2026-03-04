@@ -1,0 +1,439 @@
+/* global process */
+
+import express from "express";
+import cors from "cors";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
+import { ensureDataFile, getData, saveData } from "./store.js";
+
+const app = express();
+const PORT = Number(process.env.PORT ?? 4000);
+const JWT_SECRET = process.env.JWT_SECRET ?? "cambia-esta-clave-en-produccion";
+
+app.use(cors());
+app.use(express.json());
+
+function toPublicUser(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    role: user.role,
+  };
+}
+
+function createToken(user) {
+  return jwt.sign(
+    {
+      sub: user.id,
+      username: user.username,
+      role: user.role,
+    },
+    JWT_SECRET,
+    { expiresIn: "7d" },
+  );
+}
+
+async function authRequired(req, res, next) {
+  const authHeader = req.headers.authorization ?? "";
+  const [scheme, token] = authHeader.split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    return res.status(401).json({ message: "Token no enviado" });
+  }
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    const data = await getData();
+    const user = data.users.find((item) => item.id === payload.sub);
+
+    if (!user) {
+      return res.status(401).json({ message: "Usuario no valido" });
+    }
+
+    req.user = toPublicUser(user);
+    next();
+  } catch {
+    return res.status(401).json({ message: "Token invalido o expirado" });
+  }
+}
+
+function parsePagination(query) {
+  const page = Number.parseInt(query.page, 10);
+  const limit = Number.parseInt(query.limit, 10);
+
+  return {
+    page: Number.isNaN(page) || page < 1 ? 1 : page,
+    limit: Number.isNaN(limit) || limit < 1 ? 6 : limit,
+  };
+}
+
+function parseOrderBy(query) {
+  return query.orderBy === "popularidad" ? "popularidad" : "recientes";
+}
+
+function paginate(items, { page, limit }) {
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * limit;
+  const end = start + limit;
+
+  return {
+    data: items.slice(start, end),
+    meta: {
+      page: safePage,
+      limit,
+      total,
+      totalPages,
+    },
+  };
+}
+
+function buildVotesIndex(votes) {
+  const index = new Map();
+
+  votes.forEach((vote) => {
+    let stats = index.get(vote.videojuegoId);
+    if (!stats) {
+      stats = {
+        likes: 0,
+        dislikes: 0,
+        byUser: new Map(),
+      };
+      index.set(vote.videojuegoId, stats);
+    }
+
+    if (vote.tipo === "like") {
+      stats.likes += 1;
+    } else {
+      stats.dislikes += 1;
+    }
+    stats.byUser.set(vote.userId, vote.tipo);
+  });
+
+  return index;
+}
+
+function mapGameWithOwner(videojuego, users, votesIndex, currentUserId = null) {
+  const owner = users.find((user) => user.id === videojuego.userId);
+  const stats = votesIndex.get(videojuego.id) ?? {
+    likes: 0,
+    dislikes: 0,
+    byUser: new Map(),
+  };
+  const miVoto = currentUserId ? stats.byUser.get(currentUserId) ?? null : null;
+
+  return {
+    ...videojuego,
+    usuarioNombre: owner?.username ?? "desconocido",
+    likes: stats.likes,
+    dislikes: stats.dislikes,
+    popularidad: stats.likes - stats.dislikes,
+    miVoto,
+  };
+}
+
+function canDelete(user, videojuego) {
+  return user.role === "admin" || videojuego.userId === user.id;
+}
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true });
+});
+
+app.post("/api/auth/register", async (req, res) => {
+  const { username, email, password } = req.body ?? {};
+
+  if (!username || !email || !password) {
+    return res.status(400).json({ message: "username, email y password son obligatorios" });
+  }
+
+  if (String(password).length < 4) {
+    return res.status(400).json({ message: "La password debe tener al menos 4 caracteres" });
+  }
+
+  const data = await getData();
+  const usernameTaken = data.users.some((user) => user.username.toLowerCase() === String(username).toLowerCase());
+  const emailTaken = data.users.some((user) => user.email.toLowerCase() === String(email).toLowerCase());
+
+  if (usernameTaken) {
+    return res.status(409).json({ message: "El username ya existe" });
+  }
+
+  if (emailTaken) {
+    return res.status(409).json({ message: "El email ya existe" });
+  }
+
+  const newUser = {
+    id: crypto.randomUUID(),
+    username: String(username).trim(),
+    email: String(email).trim(),
+    passwordHash: await bcrypt.hash(String(password), 10),
+    role: "user",
+    createdAt: new Date().toISOString(),
+  };
+
+  data.users.push(newUser);
+  await saveData(data);
+
+  const token = createToken(newUser);
+  res.status(201).json({
+    token,
+    user: toPublicUser(newUser),
+  });
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  const { username, email, password } = req.body ?? {};
+  if ((!username && !email) || !password) {
+    return res.status(400).json({ message: "Debes enviar username o email, y password" });
+  }
+
+  const data = await getData();
+  const needle = String(username ?? email).toLowerCase();
+  const user = data.users.find(
+    (item) =>
+      item.username.toLowerCase() === needle ||
+      item.email.toLowerCase() === needle,
+  );
+
+  if (!user) {
+    return res.status(401).json({ message: "Credenciales invalidas" });
+  }
+
+  const validPassword = await bcrypt.compare(String(password), user.passwordHash);
+  if (!validPassword) {
+    return res.status(401).json({ message: "Credenciales invalidas" });
+  }
+
+  const token = createToken(user);
+  res.json({
+    token,
+    user: toPublicUser(user),
+  });
+});
+
+app.get("/api/categorias", authRequired, async (_req, res) => {
+  const data = await getData();
+  res.json(data.categorias);
+});
+
+app.get("/api/plataformas", authRequired, async (_req, res) => {
+  const data = await getData();
+  res.json(data.plataformas);
+});
+
+app.get("/api/videojuegos", authRequired, async (req, res) => {
+  const data = await getData();
+  const pagination = parsePagination(req.query);
+  const orderBy = parseOrderBy(req.query);
+  const votesIndex = buildVotesIndex(data.votes);
+
+  let withOwner = data.videojuegos.map((videojuego) =>
+    mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id),
+  );
+
+  if (orderBy === "popularidad") {
+    withOwner = withOwner.sort((a, b) =>
+      b.popularidad - a.popularidad ||
+      b.likes - a.likes ||
+      String(b.createdAt).localeCompare(String(a.createdAt)),
+    );
+  } else {
+    withOwner = withOwner.sort((a, b) =>
+      String(b.createdAt).localeCompare(String(a.createdAt)),
+    );
+  }
+
+  res.json(paginate(withOwner, pagination));
+});
+
+app.get("/api/mis-videojuegos", authRequired, async (req, res) => {
+  const data = await getData();
+  const pagination = parsePagination(req.query);
+  const orderBy = parseOrderBy(req.query);
+  const votesIndex = buildVotesIndex(data.votes);
+  const mine = data.videojuegos.filter((videojuego) => videojuego.userId === req.user.id);
+  let withOwner = mine.map((videojuego) =>
+    mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id),
+  );
+
+  if (orderBy === "popularidad") {
+    withOwner = withOwner.sort((a, b) =>
+      b.popularidad - a.popularidad ||
+      b.likes - a.likes ||
+      String(b.createdAt).localeCompare(String(a.createdAt)),
+    );
+  } else {
+    withOwner = withOwner.sort((a, b) =>
+      String(b.createdAt).localeCompare(String(a.createdAt)),
+    );
+  }
+
+  res.json(paginate(withOwner, pagination));
+});
+
+app.get("/api/videojuegos/:id", authRequired, async (req, res) => {
+  const data = await getData();
+  const id = String(req.params.id);
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  const votesIndex = buildVotesIndex(data.votes);
+  const withOwner = mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id);
+  res.json({
+    ...withOwner,
+    puedeEliminar: canDelete(req.user, videojuego),
+  });
+});
+
+app.post("/api/videojuegos", authRequired, async (req, res) => {
+  const {
+    nombre,
+    descripcion,
+    fecha_lanzamiento,
+    compania,
+    plataformas,
+    categorias,
+    precio,
+    url_imagen,
+    url_video,
+  } = req.body ?? {};
+
+  if (!nombre || !descripcion || !compania) {
+    return res.status(400).json({ message: "nombre, descripcion y compania son obligatorios" });
+  }
+
+  const data = await getData();
+  const nuevoVideojuego = {
+    id: crypto.randomUUID(),
+    nombre: String(nombre).trim(),
+    descripcion: String(descripcion).trim(),
+    fecha_lanzamiento: fecha_lanzamiento ? String(fecha_lanzamiento) : "",
+    compania: String(compania).trim(),
+    plataformas: Array.isArray(plataformas) ? plataformas : [],
+    categorias: Array.isArray(categorias) ? categorias : [],
+    precio: Number.isNaN(Number(precio)) ? 0 : Number(precio),
+    url_imagen: url_imagen ? String(url_imagen) : "",
+    url_video: url_video ? String(url_video) : "",
+    userId: req.user.id,
+    createdAt: new Date().toISOString(),
+  };
+
+  data.videojuegos.push(nuevoVideojuego);
+  await saveData(data);
+
+  const votesIndex = buildVotesIndex(data.votes);
+  res.status(201).json(mapGameWithOwner(nuevoVideojuego, data.users, votesIndex, req.user.id));
+});
+
+app.put("/api/videojuegos/:id", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const data = await getData();
+  const index = data.videojuegos.findIndex((item) => item.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  const actual = data.videojuegos[index];
+  if (!canDelete(req.user, actual)) {
+    return res.status(403).json({ message: "No tienes permiso para editar este videojuego" });
+  }
+
+  const actualizado = {
+    ...actual,
+    ...req.body,
+    id: actual.id,
+    userId: actual.userId,
+  };
+  data.videojuegos[index] = actualizado;
+  await saveData(data);
+  const votesIndex = buildVotesIndex(data.votes);
+  res.json(mapGameWithOwner(actualizado, data.users, votesIndex, req.user.id));
+});
+
+app.post("/api/videojuegos/:id/voto", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const { tipo } = req.body ?? {};
+
+  if (tipo !== "like" && tipo !== "dislike") {
+    return res.status(400).json({ message: "El voto debe ser like o dislike" });
+  }
+
+  const data = await getData();
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  const now = new Date().toISOString();
+  const existing = data.votes.find((item) => item.videojuegoId === id && item.userId === req.user.id);
+
+  if (existing) {
+    existing.tipo = tipo;
+    existing.updatedAt = now;
+  } else {
+    data.votes.push({
+      id: crypto.randomUUID(),
+      videojuegoId: id,
+      userId: req.user.id,
+      tipo,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  await saveData(data);
+
+  const votesIndex = buildVotesIndex(data.votes);
+  const game = mapGameWithOwner(videojuego, data.users, votesIndex, req.user.id);
+  res.json({
+    videojuegoId: id,
+    likes: game.likes,
+    dislikes: game.dislikes,
+    popularidad: game.popularidad,
+    miVoto: game.miVoto,
+  });
+});
+
+app.delete("/api/videojuegos/:id", authRequired, async (req, res) => {
+  const id = String(req.params.id);
+  const data = await getData();
+  const videojuego = data.videojuegos.find((item) => item.id === id);
+
+  if (!videojuego) {
+    return res.status(404).json({ message: "Videojuego no encontrado" });
+  }
+
+  if (!canDelete(req.user, videojuego)) {
+    return res.status(403).json({ message: "No tienes permiso para eliminar este videojuego" });
+  }
+
+  data.videojuegos = data.videojuegos.filter((item) => item.id !== id);
+  data.votes = data.votes.filter((item) => item.videojuegoId !== id);
+  await saveData(data);
+  res.json({ message: "Videojuego eliminado" });
+});
+
+app.use((_req, res) => {
+  res.status(404).json({ message: "Ruta no encontrada" });
+});
+
+app.use((error, _req, res, next) => {
+  void next;
+  console.error(error);
+  res.status(500).json({ message: "Error interno del servidor" });
+});
+
+ensureDataFile().then(() => {
+  app.listen(PORT, () => {
+    console.log(`API escuchando en http://localhost:${PORT}`);
+    console.log("Usuario admin por defecto: admin / admin123");
+  });
+});

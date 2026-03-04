@@ -24,10 +24,11 @@ const VideojuegosPage = () => {
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(6);
+  const [orderBy, setOrderBy] = useState("recientes");
 
   useEffect(() => {
     apiClient
-      .get("/videojuegos", { params: { page, limit } })
+      .get("/videojuegos", { params: { page, limit, orderBy } })
       .then((response) => {
         setError("");
         setVideojuegos(response.data.data);
@@ -39,7 +40,7 @@ const VideojuegosPage = () => {
       .finally(() => {
         setLoading(false);
       });
-  }, [page, limit]);
+  }, [page, limit, orderBy]);
 
   if (loading) return <Loader />;
 
@@ -49,25 +50,43 @@ const VideojuegosPage = () => {
         <Typography variant="h4" sx={{ fontWeight: 700 }}>
           Listado de todos los videojuegos
         </Typography>
-        <FormControl size="small" sx={{ minWidth: 170 }}>
-          <InputLabel id="limit-todos-label">Por pagina</InputLabel>
-          <Select
-            labelId="limit-todos-label"
-            value={String(limit)}
-            label="Por pagina"
-            onChange={(event) => {
-              setLoading(true);
-              setPage(1);
-              setLimit(Number(event.target.value));
-            }}
-          >
-            {pageSizeOptions.map((size) => (
-              <MenuItem key={size} value={String(size)}>
-                {size} videojuegos
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <FormControl size="small" sx={{ minWidth: 170 }}>
+            <InputLabel id="order-todos-label">Ordenar</InputLabel>
+            <Select
+              labelId="order-todos-label"
+              value={orderBy}
+              label="Ordenar"
+              onChange={(event) => {
+                setLoading(true);
+                setPage(1);
+                setOrderBy(event.target.value);
+              }}
+            >
+              <MenuItem value="recientes">Mas recientes</MenuItem>
+              <MenuItem value="popularidad">Popularidad</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl size="small" sx={{ minWidth: 170 }}>
+            <InputLabel id="limit-todos-label">Por pagina</InputLabel>
+            <Select
+              labelId="limit-todos-label"
+              value={String(limit)}
+              label="Por pagina"
+              onChange={(event) => {
+                setLoading(true);
+                setPage(1);
+                setLimit(Number(event.target.value));
+              }}
+            >
+              {pageSizeOptions.map((size) => (
+                <MenuItem key={size} value={String(size)}>
+                  {size} videojuegos
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Box>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {!error && videojuegos.length === 0 && (
